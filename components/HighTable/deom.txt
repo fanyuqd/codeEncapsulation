@@ -1,0 +1,85 @@
+       <HighTable
+        :tableData="tableData"
+        :tableHeightMinus="tableHeightMinus"
+        :columns="columns"
+        :totalCount="page.totalCount"
+        :page="page.currentPage"
+        :pageSize="page.pageSize"
+        :totalPageCount="page.totalPageCount"
+        @changePage="
+          (e) => {
+            page = { ...page, currentPage: e }
+            getList()
+          }
+        "
+        @changePageSize="
+          (e) => {
+            page = { ...page, pageSize: e }
+            getList()
+          }
+        "
+        @getTableHeight="getTableHeight"
+        @isfocus="isfocus"
+        @pressButton="pressButton"
+      >
+        <template #sex="{ row }">
+          <div>{{ row.sex == 1 ? '男' : '女' }}</div>
+        </template>
+        <template #buildingBedstatus="{row}">
+          <div v-if="row.buildingBedSituation == 1">不建床</div>
+          <div style="color:#fa680c" v-if="row.buildingBedSituation == 2">待建床</div>
+          <div style="color: #009944;" v-if="row.buildingBedSituation == 3">已建床</div>
+          <div v-if="row.buildingBedSituation == 4">已退床</div>
+        </template>
+        <template #operation="{ row }">
+          <el-button v-permission="'Place 60001'" size="mini" @click="pushf(row)">查看</el-button>
+          <el-button v-if="headData.activityindex == 1" v-permission="'Place 60003'" size="mini" @click="fn(row, '2')">修改</el-button>
+          <el-button v-if="headData.activityindex == 1" v-permission="'Place 60004'" size="mini" @click="updateCustomerStatus(row.customerId, '暂停客户')">暂停</el-button>
+          <el-button v-if="headData.activityindex == 1" v-permission="'Place 60005'" size="mini" @click="updateCustomerStatus(row.customerId, '终止客户')">终止</el-button>
+          <el-button v-if="headData.activityindex == 2" v-permission="'Place 60006'" size="mini" @click="restoreCustomer(row.customerId)">恢复</el-button>
+        </template>
+        <template #address="{row}">
+          <el-tooltip :disabled="row.address.length < 20" class="item" effect="dark" :content="row.address" placement="top-start">
+            <span>{{ row.address | truncateString }}</span></el-tooltip
+          >
+        </template>
+        <template #idCard="{row}">
+          {{ row.idCard | maskIdCard }}
+        </template>
+      </HighTable>
+
+-------------------------------------------------
+        tableData: [],
+      tableHeightMinus: null, //表格高度
+      page: {
+        currentPage: 1,
+        pageSize: 10,
+        totalPageCount: 1,
+        totalCount: 0
+      },
+      columns: [
+        { label: 'ID', type: 'index', align: 'center', fixed: 'left', minWidth: 50 },
+        { label: '客户姓名', prop: 'customeName', align: 'center', minWidth: 150 },
+        { label: '性别', prop: 'sex', align: 'center', slot: 'sex' },
+        { label: '年龄', prop: 'age', align: 'center' },
+        { label: '联系电话', prop: 'phone', align: 'center', minWidth: 130 },
+        { label: '身份证号', prop: 'idCard', align: 'center', minWidth: 180, slot: 'idCard' },
+        { label: '住址', prop: 'address', align: 'center', slot: 'address', minWidth: 300 },
+        { label: '评估等级', prop: 'assessmentLevelName', align: 'center' },
+        { label: '客户类型', prop: 'clientTypeName', align: 'center' },
+        { label: '建床状态', prop: 'buildingBedSituation', align: 'center', slot: 'buildingBedstatus' },
+        { label: '操作', align: 'center', minWidth: 300, fixed: 'right', slot: 'operation' }
+      ],
+      ----------------------------------------------------
+      export const getList = async function() {
+  this.tableData = []
+  const {
+    data: { list, page }
+  } = await this.$post('/client/clientList', { ...this.searchobj, ...this.page, isfocus: this.focus, clientStatus: this.headData.activityindex })
+  this.page = page
+  this.tableData = list
+}
+// 获取表格高度
+export const getTableHeight = function(tableHeight) {
+  this.tableHeightMinus = tableHeight
+}
